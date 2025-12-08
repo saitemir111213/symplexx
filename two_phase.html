@@ -6,7 +6,6 @@
     <title>حل‌کننده دو فازی Revised Simplex</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/mathjs@11.8.0/lib/browser/math.min.js"></script>
-    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
     <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
     <script>
         window.MathJax = {
@@ -220,6 +219,11 @@
 <body>
     <div class="container">
         <h1>🎯 حل‌کننده دو فازی Revised Simplex</h1>
+        <div style="text-align:center;margin:15px 0;">
+            <a href="https://saitemir111213.github.io/symplexx/" style="display:inline-block;background:linear-gradient(135deg, #667eea 0%, #764ba2 100%);color:white;padding:12px 25px;border-radius:8px;text-decoration:none;font-weight:600;">
+                📊 حل به روش M بزرگ
+            </a>
+        </div>
         
         <ul class="nav nav-tabs" role="tablist">
             <li class="nav-item" role="presentation">
@@ -373,7 +377,10 @@
             html += '<h5 class="mt-3">ضرایب تابع هدف (c):</h5>';
             html += '<div class="matrix-input" style="grid-template-columns: repeat(' + nVars + ', 70px);">';
             for (let j = 0; j < nVars; j++) {
-                html += `<input type="text" id="auto-c${j}" value="0" style="text-align:center;">`;
+                html += `<div style="text-align:center;">`;
+                html += `<label style="font-size:0.9rem;color:#764ba2;font-weight:600;display:block;margin-bottom:5px;">x<sub>${j+1}</sub></label>`;
+                html += `<input type="number" id="auto-c${j}" value="0" step="any" style="text-align:center;">`;
+                html += `</div>`;
             }
             html += '</div>';
 
@@ -385,14 +392,14 @@
             for (let i = 0; i < nCons; i++) {
                 html += '<tr>';
                 for (let j = 0; j < nVars; j++) {
-                    html += `<td><input type="text" id="auto-a${i}_${j}" value="0" style="width:60px;text-align:center;"></td>`;
+                    html += `<td><input type="number" id="auto-a${i}_${j}" value="0" step="any" style="width:60px;text-align:center;"></td>`;
                 }
                 html += `<td><select id="auto-type${i}" class="form-select" style="width:80px;">
                     <option value="<=">&le;</option>
                     <option value=">=">&ge;</option>
                     <option value="=">=</option>
                 </select></td>`;
-                html += `<td><input type="text" id="auto-b${i}" value="0" style="width:60px;text-align:center;"></td>`;
+                html += `<td><input type="number" id="auto-b${i}" value="0" step="any" style="width:60px;text-align:center;"></td>`;
                 html += '</tr>';
             }
             html += '</tbody></table>';
@@ -447,7 +454,10 @@
             html += '<h5 class="mt-3">ضرایب تابع هدف (c):</h5>';
             html += '<div class="matrix-input" style="grid-template-columns: repeat(' + nVars + ', 70px);">';
             for (let j = 0; j < nVars; j++) {
-                html += `<input type="text" id="manual-c${j}" value="0" style="text-align:center;">`;
+                html += `<div style="text-align:center;">`;
+                html += `<label style="font-size:0.9rem;color:#764ba2;font-weight:600;display:block;margin-bottom:5px;">x<sub>${j+1}</sub></label>`;
+                html += `<input type="number" id="manual-c${j}" value="0" step="any" style="text-align:center;">`;
+                html += `</div>`;
             }
             html += '</div>';
 
@@ -459,9 +469,9 @@
             for (let i = 0; i < nCons; i++) {
                 html += '<tr>';
                 for (let j = 0; j < nVars; j++) {
-                    html += `<td><input type="text" id="manual-a${i}_${j}" value="${i===j?'1':'0'}" style="width:60px;text-align:center;"></td>`;
+                    html += `<td><input type="number" id="manual-a${i}_${j}" value="${i===j?'1':'0'}" step="any" style="width:60px;text-align:center;"></td>`;
                 }
-                html += `<td><input type="text" id="manual-b${i}" value="0" style="width:60px;text-align:center;"></td>`;
+                html += `<td><input type="number" id="manual-b${i}" value="0" step="any" style="width:60px;text-align:center;"></td>`;
                 html += '</tr>';
             }
             html += '</tbody></table>';
@@ -483,14 +493,9 @@
             const nCons = parseInt(document.getElementById('manual-constraints').value);
             const objType = document.querySelector('input[name="manual-objtype"]:checked').value;
 
-            let c = [];
+            let c_orig = [];
             for (let j = 0; j < nVars; j++) {
-                c.push(getNumValue(`manual-c${j}`));
-            }
-
-            // اگر مینیمم است، ضرایب را منفی کن
-            if (objType === 'min') {
-                c = c.map(x => -x);
+                c_orig.push(getNumValue(`manual-c${j}`));
             }
 
             const A = [];
@@ -516,14 +521,55 @@
                 return;
             }
 
+            // نمایش مسئله
+            let displayHtml = '';
+            displayHtml += '<div class="step-box">';
+            displayHtml += '<div class="step-title">📋 فرمول‌بندی مسئله</div>';
+            displayHtml += '<div style="margin-top:15px;">';
+            displayHtml += '<strong style="color:#764ba2;">مسئله برنامه‌ریزی خطی (فاز ۲ مستقیم):</strong>';
+            displayHtml += '<div class="math-block">$$';
+            displayHtml += (objType === 'max' ? '\\text{Maximize } Z = ' : '\\text{Minimize } Z = ');
+            displayHtml += c_orig.map((c, j) => (c >= 0 && j > 0 ? '+' : '') + formatNum(c) + `x_{${j+1}}`).join('');
+            displayHtml += '$$</div>';
+            
+            displayHtml += '<div class="math-block">$$\\text{Subject to: } AX = b$$';
+            displayHtml += '$$A = ' + mat2latex(A) + ', \\quad b = ' + vec2latex(b) + '$$';
+            displayHtml += '$$x_j \\ge 0, \\quad \\forall j$$</div>';
+            displayHtml += '<p style="margin-top:15px;"><strong>پایه اولیه انتخاب شده:</strong> $\\{' + basis.map(j => `x_{${j+1}}`).join(', ') + '\\}$</p>';
+            displayHtml += '</div></div>';
+
+            // اگر مینیمم است، ضرایب را منفی کن
+            let c = objType === 'min' ? c_orig.map(x => -x) : c_orig;
+
             const result = phaseTwo(A, b, c, basis, nVars, false, [], [], objType);
-            document.getElementById('manual-output').innerHTML = result.html;
+            document.getElementById('manual-output').innerHTML = displayHtml + result.html;
             MathJax.typesetPromise();
         }
 
         // ============ TWO-PHASE REVISED SIMPLEX ============
         function twoPhaseRevised(A_orig, b_orig, c_orig, types, objType = 'max') {
             let html = '';
+            
+            // ========== نمایش مسئله اصلی ==========
+            html += '<div class="step-box">';
+            html += '<div class="step-title">📋 فرمول‌بندی مسئله</div>';
+            html += '<div style="margin-top:15px;">';
+            html += '<strong style="color:#764ba2;">مسئله برنامه‌ریزی خطی اصلی:</strong>';
+            html += '<div class="math-block">$$';
+            html += (objType === 'max' ? '\\text{Maximize } Z = ' : '\\text{Minimize } Z = ');
+            html += c_orig.map((c, j) => (c >= 0 && j > 0 ? '+' : '') + formatNum(c) + `x_{${j+1}}`).join('');
+            html += '$$</div>';
+            
+            html += '<div class="math-block">$$\\text{Subject to:}$$';
+            for (let i = 0; i < A_orig.length; i++) {
+                html += '$$';
+                html += A_orig[i].map((a, j) => (a >= 0 && j > 0 ? '+' : '') + formatNum(a) + `x_{${j+1}}`).join('');
+                html += (types[i] === '<=' ? ' \\le ' : types[i] === '>=' ? ' \\ge ' : ' = ') + formatNum(b_orig[i]);
+                html += '$$';
+            }
+            html += '$$x_j \\ge 0, \\quad \\forall j$$</div>';
+            html += '</div></div>';
+            
             // اگر مینیمم است، ضرایب را منفی کن
             const c_input = objType === 'min' ? c_orig.map(x => -x) : c_orig;
             const m = A_orig.length;
@@ -851,7 +897,7 @@
                 html += '<div class="result-box">';
                 html += `<h3>${isPhase1 ? '✅ فاز اول کامل شد' : '🎉 جواب بهینه'}</h3>`;
                 const displayZ = (objType === 'min' && !isPhase1) ? -Z_final : Z_final;
-                html += `<p style="font-size:1.8rem;font-weight:bold;margin:15px 0;">${isPhase1 ? 'W' : 'Z'}* = ${formatNum(displayZ)}</p>`;
+                html += `<div style="font-size:1.8rem;font-weight:bold;margin:15px 0;">$${isPhase1 ? 'W' : 'Z'}^* = ${formatNum(displayZ)}$</div>`;
                 html += '<div style="background:rgba(255,255,255,0.3);padding:15px;border-radius:8px;margin:15px 0;">';
                 for (let i = 0; i < m; i++) {
                     html += `<p style="margin:5px 0;font-size:1.1rem;">$${varNames[basis[i]]} = ${formatNum(X_B_final[i])}$</p>`;
